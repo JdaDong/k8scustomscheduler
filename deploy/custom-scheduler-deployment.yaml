@@ -1,0 +1,71 @@
+# Custom Scheduler Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: custom-scheduler
+  namespace: kube-system
+  labels:
+    app: custom-scheduler
+    component: scheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: custom-scheduler
+  template:
+    metadata:
+      labels:
+        app: custom-scheduler
+        component: scheduler
+    spec:
+      serviceAccountName: custom-scheduler
+      containers:
+        - name: scheduler
+          image: your-registry/custom-scheduler:v1.0.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+            - -c
+            - |
+              /usr/local/bin/kube-scheduler \
+                --config=/etc/kubernetes/scheduler-config.yaml \
+                --authentication-kubeconfig=/etc/kubernetes/scheduler.kubeconfig \
+                --authorization-kubeconfig=/etc/kubernetes/scheduler.kubeconfig \
+                --leader-elect=true \
+                --scheduler-name=custom-scheduler \
+                --v=3
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          volumeMounts:
+            - name: scheduler-config
+              mountPath: /etc/kubernetes/scheduler-config.yaml
+              subPath: scheduler-config.yaml
+            - name: kubeconfig
+              mountPath: /etc/kubernetes/scheduler.kubeconfig
+              readOnly: true
+      volumes:
+        - name: scheduler-config
+          configMap:
+            name: custom-scheduler-config
+        - name: kubeconfig
+          secret:
+            secretName: scheduler-kubeconfig
+      tolerations:
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 10
+              preference:
+                matchExpressions:
+                  - key: "node-role.kubernetes.io/control-plane"
+                    operator: "In"
+                    values:
+                      - "master"

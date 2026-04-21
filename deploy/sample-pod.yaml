@@ -1,0 +1,42 @@
+# Sample Pod using Custom Scheduler
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-with-custom-scheduler
+  labels:
+    app: nginx
+spec:
+  # 指定使用自定义调度器
+  schedulerName: custom-scheduler
+  containers:
+    - name: nginx
+      image: nginx:1.21
+      resources:
+        requests:
+          cpu: "100m"
+          memory: "128Mi"
+        limits:
+          cpu: "200m"
+          memory: "256Mi"
+      ports:
+        - containerPort: 80
+  # 节点选择器示例
+  nodeSelector:
+    disktype: ssd
+    topology.kubernetes.io/zone: zone-a
+  # 容忍度示例
+  tolerations:
+    - key: "node.kubernetes.io/memory-pressure"
+      operator: "Exists"
+      effect: "NoSchedule"
+  # 亲和性示例
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 10
+          preference:
+            matchExpressions:
+              - key: "gpu"
+                operator: "In"
+                values:
+                  - "nvidia"

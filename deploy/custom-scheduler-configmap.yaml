@@ -1,0 +1,38 @@
+# Custom Scheduler Deployment
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: custom-scheduler-config
+  namespace: kube-system
+data:
+  scheduler-config.yaml: |
+    apiVersion: kubescheduler.config.k8s.io/v1
+    kind: SchedulerConfiguration
+    profiles:
+      - schedulerName: custom-scheduler
+        plugins:
+          filter:
+            enabled:
+              - name: CustomResourceCheck
+              - name: CustomLabelCheck
+              - name: CustomTaintCheck
+              - name: CustomAffinityCheck
+          score:
+            enabled:
+              - name: CustomResourceBalancing
+                weight: 50
+              - name: CustomLabelMatching
+                weight: 30
+              - name: CustomLoadBalancing
+                weight: 20
+        pluginConfig:
+          - name: CustomResourceBalancing
+            args:
+              enableResourceCheck: true
+          - name: CustomLabelCheck
+            args:
+              requiredLabels:
+                app.kubernetes.io/name: ".*"
+          - name: CustomLoadBalancing
+            args:
+              enableLoadBalancing: true
